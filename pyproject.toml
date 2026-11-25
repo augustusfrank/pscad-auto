@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pscad-auto"
+version = "0.2.0"
+description = "Robust Python automation toolkit for PSCAD 4.6 (mhrc.automation) and v5+ (mhi.pscad) EMTDC simulations."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.21",
+]
+
+[tool.setuptools.packages.find]
+include = ["pscad_auto*"]
