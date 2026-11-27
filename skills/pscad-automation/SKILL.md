@@ -18,6 +18,8 @@ Use this skill whenever building, modifying, batch-running, or post-processing P
 - **Open-State Breaker Resistance (`ROFF`)**: In high-impedance TRV/divider circuits ($R \ge 1\ \text{M}\Omega$), `master:breaker1` default `ROFF = 1.E6 [ohm]` causes severe voltage-divider sag. Set `ROFF = 1.E9 [ohm]` or higher.
 - **Breaker Opening Mode (`OPCUR`)**: `0 = Forced (No current-zero check)`, `1 = Current-zero opening` (uses `CLVL` chopping level in kA).
 - **Output Generation**: Set `PlotType = 1` in project `Settings` to emit `*_01.out` / `.inf` files.
+- **WireOrthogonal Cumulative Vertices**: In PSCAD `.pscx` XML, every `<vertex x="dx" y="dy" />` is a **cumulative offset** from `<Wire x y>`, not a delta from the previous vertex. Use `wire_abs()` when constructing corners and keep `stage_project(..., audit_wires=True)` enabled (or call `validate_wires()`) to catch non-orthogonal segments, off-grid vertices, and 180° fold-backs before build.
+- **Floating Delta Grounding**: A Delta transformer winding (`YD=1`) connected only to ungrounded Delta components (`capacitive_load SD=1`) forms an isolated floating island that fails EMTDC triangularization (`ITRIANG` singularity). Use star-grounded shunt elements (`SD=0`) or provide a high-resistance ground reference.
 - **Component XML Gotchas**:
   - `master:xy_transfer_function`: Use `Method = 1` for built-in 10-point table (`Method = 0` expects external file and fails with `Status code = 2000` if missing).
   - `master:arrester`: `orient = 0` connects vertically (`NF=(0,-36), NT=(0,0)`); `orient = 1` rotates 90° (`NF=(+36,0), NT=(0,0)`) for across-element clamping. Use `calibrate_moa_params(u_1ma_kv, u_500a_kv)`.

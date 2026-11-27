@@ -19,6 +19,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import numpy as np
 
 from .metrics import parse_pscad_outputs
+from .schematic import validate_wires
 
 logger = logging.getLogger("pscad_auto")
 
@@ -132,6 +133,8 @@ class PSCADRunner:
         comp_updates_by_name: Optional[Dict[str, Dict[str, str]]] = None,
         enforce_plot_out: bool = True,
         audit_hv_roff: bool = True,
+        audit_wires: bool = True,
+        wire_grid: int = 18,
     ) -> Tuple[str, str, List[str]]:
         """
         Stage a .pscx project into the ASCII workdir, apply semantic/ID parameter updates,
@@ -214,6 +217,10 @@ class PSCADRunner:
                             f"[audit_hv_roff] Megaohm resistor detected; breaker '{bname}' has ROFF={roff_val}, "
                             "which may cause divider sag. Consider >= 1.E9 [ohm]."
                         )
+
+        if audit_wires:
+            for wire_err in validate_wires(root, grid=wire_grid):
+                pre_warnings.append(f"[audit_wires] {wire_err}")
 
         tree.write(dst_pscx, encoding="utf-8", xml_declaration=False)
         return dst_pscx, case_name, pre_warnings

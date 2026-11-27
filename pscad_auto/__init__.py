@@ -11,6 +11,7 @@ from .metrics import (
     parse_pscad_outputs,
 )
 from .runner import PSCADRunner, RunResult
+from .schematic import validate_wires, wire_abs, wire_xml
 
 __all__ = [
     "PSCADRunner",
@@ -20,6 +21,9 @@ __all__ = [
     "calc_rlc_metrics",
     "calc_trv_metrics",
     "calibrate_moa_params",
+    "wire_xml",
+    "wire_abs",
+    "validate_wires",
 ]
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

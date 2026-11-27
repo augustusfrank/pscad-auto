@@ -11,8 +11,9 @@
 1. **双版本 API 自适应**：优先调用 `mhi.pscad`（v5+），未安装或未激活时自动回退至 `mhrc.automation`（v4.6）。
 2. **非 ASCII / 中文路径透明隔离 (`stage_project`)**：自动将 `.pscx` 工程及外部用户库 `lib/` 映射至纯英文暂存目录（默认自动选择 ASCII 安全的临时路径），并重写 `:Main` 引用，彻底规避 `load()` 静默失败与 GFortran 编译中断。
 3. **先 Build 拦截再 Run (`build_and_run`)**：强制先执行 `proj.build()` 并检查 `proj.messages()` 中的 `status='error'`，再执行 `proj.run()` 并校验 `Status code = 0`。
-4. **语义化改参 + 静态预检**：支持按元件 `NAME`/`Name` 或 XML `id` 修改参数；自动开启 `PlotType=1` 确保输出 `.out`；自动扫描兆欧级电阻并预警 `master:breaker1` 默认 `ROFF = 1.E6 [ohm]` 导致的分压失真。
-5. **批量扫频与多文件解析**：提供 `parameter_sweep()`、`run_simulation_set()`、`generate_workspace()`（生成 `.pswx` 供 GUI 复核）、`parse_pscad_outputs()`（自动拼接 `*_01.out`, `*_02.out` 与 `.inf` 通道名）及常用瞬态指标计算。
+4. **语义化改参 + 静态预检**：支持按元件 `NAME`/`Name` 或 XML `id` 修改参数；自动开启 `PlotType=1` 确保输出 `.out`；自动扫描兆欧级电阻并预警 `master:breaker1` 默认 `ROFF = 1.E6 [ohm]` 导致的分压失真；`stage_project(..., audit_wires=True)` 自动校验 `WireOrthogonal` 几何正交性、18 px 网格对齐与无 180° 回折。
+5. **原理图连线辅助 (`wire_abs` / `validate_wires`)**：用画布绝对坐标生成 `WireOrthogonal`，自动换算为相对导线起点的累计 `<vertex>` 偏移量，从源头杜绝转角写错或回折断路。
+6. **批量扫频与多文件解析**：提供 `parameter_sweep()`、`run_simulation_set()`、`generate_workspace()`（生成 `.pswx` 供 GUI 复核）、`parse_pscad_outputs()`（自动拼接 `*_01.out`, `*_02.out` 与 `.inf` 通道名）及常用瞬态指标计算。
 
 ---
 
@@ -62,7 +63,7 @@ with PSCADRunner(
 
 ## 离线单元测试
 
-无需 PSCAD 授权即可运行离线单测（覆盖路径校验、XML 改参、`ROFF` 预检、多文件 `.out`/`.inf` 解析、极性无关 TRV/RLC 指标计算与 MOA 曲线标定）：
+无需 PSCAD 授权即可运行离线单测（覆盖路径校验、XML 改参、`ROFF` 预检、`WireOrthogonal` 几何构建与正交校验、多文件 `.out`/`.inf` 解析、极性无关 TRV/RLC 指标计算与 MOA 曲线标定）：
 
 ```bash
 python -m unittest discover -s tests -v

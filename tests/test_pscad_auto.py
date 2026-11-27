@@ -13,6 +13,9 @@ from pscad_auto import (
     calibrate_moa_params,
     export_channels_csv,
     parse_pscad_outputs,
+    validate_wires,
+    wire_abs,
+    wire_xml,
 )
 
 
@@ -128,6 +131,46 @@ class TestPSCADAuto(unittest.TestCase):
                 content = f.read()
             self.assertIn('name="case_a"', content)
             self.assertIn('name="case_b"', content)
+
+    def test_wire_abs_and_validate_wires(self):
+        good_xml = "<project>" + wire_abs([(720, 288), (720, 216), (792, 216)], wire_id="10") + "</project>"
+        self.assertEqual(validate_wires(good_xml, grid=18), [])
+        root = ET.fromstring(good_xml)
+        verts = [(int(v.attrib["x"]), int(v.attrib["y"])) for v in root.findall(".//vertex")]
+        self.assertEqual(verts, [(0, 0), (0, -72), (72, -72)])
+
+        with self.assertRaises(ValueError):
+            wire_abs([(720, 288), (720, 216), (792, 288)])
+        with self.assertRaises(ValueError):
+            wire_abs([(0, 0), (36, 0), (18, 0)])
+        with self.assertRaises(ValueError):
+            wire_abs([(0, 0), (0, 0)])
+
+        bad_corner = "<project>" + wire_xml(720, 288, [(0, -72), (72, 0)], wire_id="11") + "</project>"
+        errs_corner = validate_wires(bad_corner, grid=18)
+        self.assertTrue(any("non-orthogonal" in e for e in errs_corner), errs_corner)
+
+        bad_grid = "<project>" + wire_xml(100, 100, [(18, 0)], wire_id="12") + "</project>"
+        errs_grid = validate_wires(bad_grid, grid=18)
+        self.assertTrue(any("not aligned" in e for e in errs_grid), errs_grid)
+
+        bad_fold = "<project>" + wire_xml(0, 0, [(36, 0), (18, 0)], wire_id="13") + "</project>"
+        errs_fold = validate_wires(bad_fold, grid=18)
+        self.assertTrue(any("180-deg fold-back" in e for e in errs_fold), errs_fold)
+
+    def test_stage_project_audits_bad_wires(self):
+        bad_pscx = SAMPLE_PSCX.replace(
+            "</schematic>",
+            wire_xml(720, 288, [(0, -72), (72, 0)], wire_id="99") + "      </schematic>",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            src_pscx = os.path.join(tmp, "bad_wire.pscx")
+            work_dir = os.path.join(tmp, "work")
+            with open(src_pscx, "w", encoding="utf-8") as f:
+                f.write(bad_pscx)
+            runner = PSCADRunner(ascii_workdir=work_dir)
+            _, _, warns = runner.stage_project(src_pscx, case_name="wire_audit")
+            self.assertTrue(any("[audit_wires]" in w and "non-orthogonal" in w for w in warns), warns)
 
 
 if __name__ == "__main__":
